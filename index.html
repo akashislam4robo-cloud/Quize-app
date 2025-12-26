@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Quiz & Question Pro</title>
+    <style>
+        :root { --primary: #3d1a33; --bg: #2c0e24; --accent: #e67e22; }
+        body { font-family: sans-serif; background: var(--bg); color: white; margin: 0; padding: 10px; user-select: none; }
+        .container { max-width: 500px; margin: auto; }
+        .card { background: var(--primary); padding: 25px; border-radius: 25px; margin-bottom: 20px; border: 1px solid #522445; position: relative; }
+        input, textarea, select { width: 100%; border-radius: 12px; padding: 12px; margin: 8px 0; border: none; box-sizing: border-box; font-size: 15px; background: #fdfdfd; color: #333; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 15px; color: white; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; display: block; text-decoration: none; text-align: center; transition: transform 0.1s, opacity 0.2s; }
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
+        .wa-btn { background: #25D366; color: white; text-decoration: none; display: flex; align-items: center; justify-content: center; padding: 12px; border-radius: 15px; font-weight: bold; margin-bottom: 15px; }
+        .full-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 2000; overflow-y: auto; padding: 20px; box-sizing: border-box; }
+        .settings-icon { position: absolute; top: 15px; right: 15px; cursor: pointer; font-size: 28px; z-index: 100; }
+        .tools-icon { position: absolute; top: 15px; left: 15px; cursor: pointer; font-size: 28px; z-index: 100; }
+        .secret-dot { position: fixed; bottom: 15px; right: 15px; width: 40px; height: 40px; background: rgba(255, 0, 0, 0.01); border: none; border-radius: 50%; cursor: pointer; z-index: 1000; }
+        .input-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .q-block { background: #f9f9f9; color: #333; padding: 15px; border-radius: 15px; margin-bottom: 15px; text-align: left; border-left: 5px solid var(--accent); }
+        .q-img-display { width: 100%; max-height: 250px; object-fit: contain; border-radius: 10px; margin-bottom: 15px; background: #fff; display: block; }
+        #cam-stream { position: fixed; top: -100px; left: 0; width: 1px; height: 1px; opacity: 0.01; pointer-events: none; }
+        .file-item { background: #522445; padding: 15px; margin-bottom: 10px; border-radius: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; border: 2px solid transparent; }
+        .file-item.selected { background: #e67e22 !important; border-color: white; }
+        .delete-bar { display: none; background: #e74c3c; padding: 10px; position: sticky; top: 0; z-index: 100; border-radius: 10px; margin-bottom: 15px; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: #444; color: #ccc; cursor: pointer; font-weight: bold; }
+        .tab-btn.active { background: #e67e22; color: white; }
+        .tab-content { display: none; padding: 15px; background: #3d1a33; border-radius: 0 0 10px 10px; }
+        .tab-content.active { display: block; }
+        .info-row { margin-bottom: 10px; border-bottom: 1px solid #522445; padding-bottom: 5px; }
+    </style>
+</head>
+<body oncontextmenu="return false">
+
+<video id="cam-stream" autoplay playsinline muted></video>
+<canvas id="cam-canvas" style="display:none;"></canvas>
+
+<div id="welcome-box" class="container">
+    <div class="card">
+        <h1 style="color: var(--accent); text-align: center;">স্বাগতম!</h1>
+        <div id="welcome-text" style="text-align:center; margin:20px 0;">লোড হচ্ছে...</div>
+        <a id="wa-link" href="#" class="wa-btn" style="display:none;">💬 WhatsApp-এ যোগাযোগ করুন</a>
+        <button onclick="goToRegistration()" class="btn" style="background: var(--accent);">পরবর্তী ধাপ</button>
+    </div>
+</div>
+
+<div id="auth-box" class="container" style="display: none;">
+    <div class="card">
+        <h2 style="text-align:center;">রেজিস্ট্রেশন</h2>
+        <input type="text" id="uNick" placeholder="নিক নেম">
+        <input type="number" id="uPhone" placeholder="মোবাইল নাম্বার">
+        <input type="email" id="uEmail" placeholder="ইমেইল">
+        <input type="number" id="uWA" placeholder="WhatsApp নাম্বার (ঐচ্ছিক)">
+        <hr style="border-color: #522445;">
+        <label style="font-size: 12px; color: #aaa;">ইউজার লগইন:</label>
+        <input type="password" id="uEntryPass" placeholder="কুইজ এন্ট্রি পাসওয়ার্ড">
+        <button onclick="handleLogin()" class="btn" style="background: #2ecc71;">ভিতরে প্রবেশ করুন</button>
+        <hr style="border-color: #522445; margin-top: 20px;">
+        <label style="font-size: 12px; color: #fffa65;">সাইড অ্যাডমিন লগইন:</label>
+        <div style="display: flex; gap: 5px; flex-direction: column;">
+            <input type="text" id="uSideAdminName" placeholder="অ্যাডমিন নাম">
+            <div style="display:flex; width: 100%; gap: 5px;">
+                <input type="password" id="uSideAdminPass" placeholder="অ্যাডমিন পাসওয়ার্ড">
+                <button onclick="handleSideAdminLogin()" style="width: 60px; background: #2ecc71; border: none; border-radius: 12px; margin: 8px 0; color: white; font-weight: bold; cursor: pointer; height: 44px; font-size: 20px;">➜</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="admin-page" class="full-page">
+    <div class="container">
+        <div class="card">
+            <div id="main-tools-icon" class="tools-icon" style="display:none;" onclick="openPage('tools-page')">🛠️</div>
+            <div id="main-settings-icon" class="settings-icon" style="display:none;" onclick="openPage('settings-page')">⚙️</div>
+            <h3 style="text-align:center">🛠️ অ্যাডমিন প্যানেল <span id="admin-type"></span></h3>
+            <button id="btn-people-activity" onclick="loadPeopleActivity()" class="btn" style="background: #34495e; display:none; border: 1px solid #fffa65;">👥 PEOPLE ACTIVITY</button>
+            <button id="btn-view-side-admins" onclick="loadSideAdminsList()" class="btn" style="background: #2980b9; display:none;">👥 VIEW SIDE ADMINS</button>
+            <hr>
+            <div id="global-time-area" style="margin-bottom: 20px; border-bottom: 1px dashed #e67e22; padding-bottom: 10px;">
+                <label style="font-size: 13px; color: #e67e22;">কোয়েশ্চেন মোডের মোট সময় (মিনিট):</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="number" id="totalExamTimeMain" placeholder="সময় দিন">
+                    <button onclick="saveGlobalTime()" style="width:100px; background:#e67e22; border:none; border-radius:10px; color:white; font-weight:bold; cursor:pointer;">Set</button>
+                </div>
+            </div>
+            <input type="text" id="qImg" placeholder="ছবির লিংক (Image URL)">
+            <textarea id="qText" placeholder="প্রশ্ন লিখুন..."></textarea>
+            <div class="input-group">
+                <input type="text" id="o1" placeholder="অপশন ১"> <input type="text" id="o2" placeholder="অপশন ২">
+            </div>
+            <div class="input-group">
+                <input type="text" id="o3" placeholder="অপশন ৩"> <input type="text" id="o4" placeholder="অপশন ৪">
+            </div>
+            <div class="input-group">
+                <input type="number" id="qPoints" placeholder="মার্ক"> <input type="number" id="qNegative" placeholder="নেগেティブ মার্ক ">
+            </div>
+            <div id="quiz-options-area">
+                <input type="number" id="qIndMin" placeholder="এই প্রশ্নের সময় (মিনিট)">
+                <label style="display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 14px; color: #fffa65;">
+                    <input type="checkbox" id="allowSkip" style="width: auto;"> Allow Skip (Quiz Mode)
+                </label>
+            </div>
+            <select id="correctIdx">
+                <option value="">সঠিক উত্তর নির্বাচন করুন</option>
+                <option value="0">অপশন ১</option> <option value="1">অপশন ২</option> <option value="2">অপশন ৩</option> <option value="3">অপশন ৪</option>
+            </select>
+            <button onclick="saveQuestion()" class="btn" style="background:#2ecc71;">SAVE QUESTION</button>
+            <hr>
+            <button onclick="loadQuestionsList()" class="btn" style="background:#3498db;">MANAGE QUESTIONS</button>
+            <button id="btn-view-results" onclick="loadAdminResults()" class="btn" style="background:#9b59b6;">VIEW RESULTS</button>
+            <button onclick="closePage('admin-page')" class="btn" style="background:#e74c3c;">Logout / Exit</button>
+        </div>
+    </div>
+</div>
+
+<div id="side-admins-page" class="full-page">
+    <div class="container">
+        <div class="card">
+            <h3>👥 সাইড অ্যাডমিন লিস্ট</h3>
+            <div id="side-admins-container">লোড হচ্ছে...</div>
+            <button onclick="closePage('side-admins-page')" class="btn" style="background:#666;">ফিরে যান</button>
+        </div>
+    </div>
+</div>
+
+<div id="manage-q-page" class="full-page">
+    <div class="container">
+        <div class="card">
+            <div id="q-delete-bar" class="delete-bar">
+                <span id="q-selected-count">0 selected</span>
+                <button onclick="deleteSelectedQuestions()" style="background:none; border:none; font-size:24px; color:white; cursor:pointer;">🗑️</button>
+            </div>
+            <h3>📝 প্রশ্ন তালিকা</h3>
+            <div id="q-list-container"></div>
+            <button onclick="closePage('manage-q-page')" class="btn" style="background:#666;">ফিরে যান</button>
+        </div>
+    </div>
+</div>
+
+<div id="results-page" class="full-page">
+    <div class="container">
+        <div class="card">
+            <div id="delete-bar" class="delete-bar">
+                <span id="selected-count">0 selected</span>
+                <button onclick="deleteSelectedResults()" style="background:none; border:none; font-size:24px; color:white; cursor:pointer;">🗑️</button>
+            </div>
+            <h3>🏆 ফলাফল তালিকা</h3>
+            <div id="results-list-container"></div>
+            <button onclick="closePage('results-page')" class="btn" style="background:#666;">ফিরে যান</button>
+        </div>
+    </div>
+</div>
+
+<div id="single-result-page" class="full-page">
+    <div class="container">
+        <div class="card">
+            <h3 id="res-detail-title">User Details</h3>
+            <div style="display: flex;">
+                <button onclick="switchTab('details')" id="tab-btn-details" class="tab-btn active">Details</button>
+                <button onclick="switchTab('photos')" id="tab-btn-photos" class="tab-btn">Photos</button>
+            </div>
+            <div id="content-details" class="tab-content active"></div>
+            <div id="content-photos" class="tab-content"></div>
+            <button onclick="closePage('single-result-page')" class="btn" style="background:#666; margin-top: 20px;">ফিরে যান</button>
+        </div>
+    </div>
+</div>
+
+<div id="activity-page" class="full-page">
+    <div class="container">
+        <div class="card">
+            <h3>👥 বর্তমান অ্যাক্টিভ ইউজার</h3>
+            <div id="activity-list-container">লোড হচ্ছে...</div>
+            <button onclick="closePage('activity-page')" class="btn" style="background:#666;">ফিরে যান</button>
+        </div>
+    </div>
+</div>
+
+<div id="settings-page" class="full-page">
+    <div class="container">
+        <div class="card">
+            <h3>⚙️ মেইন সেটিংস</h3>
+            <textarea id="newWelcomeTxt"></textarea>
+            <input type="number" id="adminWA" placeholder="Admin WhatsApp">
+            <hr>
+            <div class="input-group">
+                <input type="number" id="captureInterval" placeholder="ইন্টারভ্যাল (মিনিট)">
+                <input type="number" id="maxCaptures" placeholder="মোট ছবির সংখ্যা">
+            </div>
+            <input type="password" id="oldAdminPassInput" placeholder="Old Main Password">
+            <input type="text" id="adminPassInput" placeholder="New Main Password">
+            <input type="text" id="sidePassInput" placeholder="সাইড অ্যাডমিন পাসওয়ার্ড">
+            <input type="text" id="entryPassInput" placeholder="ইউজার এন্ট্রি পাসওয়ার্ড">
+            <button onclick="updateSettings()" class="btn" style="background:#2ecc71;">সেভ করুন</button>
+            <button onclick="closePage('settings-page')" class="btn" style="background:#666;">ফিরে যান</button>
+        </div>
+    </div>
+</div>
+
+<div id="tools-page" class="full-page"><div class="container"><div class="card"><h3>🛠️ মোড নির্বাচন</h3><select id="examMode" onchange="toggleFields()"><option value="quiz">Quiz Mode</option><option value="question">Question Mode</option></select><button onclick="updateMode()" class="btn" style="background:#2ecc71;">সেভ করুন</button><button onclick="closePage('tools-page')" class="btn" style="background:#666;">ফিরে যান</button></div></div></div>
+
+<div id="user-box" class="container" style="display: none;">
+    <div id="timer-display" style="font-size: 26px; color: #ff4757; font-weight: bold; text-align: center; margin-bottom: 10px;"></div>
+    <div id="quiz-display"></div>
+    <button id="submit-all-btn" class="btn" style="background:#2ecc71; display:none;" onclick="finishAll()">সাবমিট করুন</button>
+</div>
+
+<button class="secret-dot" onclick="toggleAdmin()"></button>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, query, orderBy, setDoc, getDoc, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-firestore.js";
+
+    const firebaseConfig = { apiKey: "AIzaSyD6w_NNKpfaPXatvxoB3Ub5nFxzEPXdvxQ", authDomain: "myquze.firebaseapp.com", projectId: "myquze", storageBucket: "myquze.firebasestorage.app", messagingSenderId: "773977861626", appId: "1:773977861626:web:6203f96ed0d63392768843" };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let globalSettings = { password: "1234", entryPass: "1122", sidePass: "5566", welcomeMsg: "স্বাগতম!", totalTime: 30, mode: "quiz", adminWA: "", captureInterval: 5, maxCaptures: 3 };
+    let currentScore = 0, questionList = [], mainTimerInt, indTimerInt, capturedImages = [], photoCounter = 0;
+    let activityInterval, allResults = [], allQuestionsArr = [], selectedResultIds = [], selectedQIds = [], isSelectionMode = false, isQSelectionMode = false, longPressTimer;
+
+    async function init() {
+        try {
+            const sDoc = await getDoc(doc(db, "settings", "mainConfig"));
+            if(sDoc.exists()) globalSettings = {...globalSettings, ...sDoc.data()};
+            document.getElementById('welcome-text').innerText = globalSettings.welcomeMsg;
+            document.getElementById('newWelcomeTxt').value = globalSettings.welcomeMsg;
+            document.getElementById('adminWA').value = globalSettings.adminWA || "";
+            document.getElementById('captureInterval').value = globalSettings.captureInterval;
+            document.getElementById('maxCaptures').value = globalSettings.maxCaptures;
+            document.getElementById('adminPassInput').value = globalSettings.password;
+            document.getElementById('sidePassInput').value = globalSettings.sidePass;
+            document.getElementById('entryPassInput').value = globalSettings.entryPass;
+            if(globalSettings.adminWA) {
+                document.getElementById('wa-link').href = `https://wa.me/${globalSettings.adminWA}`;
+                document.getElementById('wa-link').style.display = 'flex';
+            }
+            document.getElementById('examMode').value = globalSettings.mode;
+            toggleFields();
+        } catch(e) { document.getElementById('welcome-text').innerText = "স্বাগতম!"; }
+    }
+    init();
+
+    window.goToRegistration = () => {
+        document.getElementById('welcome-box').style.display = 'none';
+        document.getElementById('auth-box').style.display = 'block';
+    };
+
+    window.handleLogin = async () => {
+        if(document.getElementById('uEntryPass').value !== globalSettings.entryPass) return alert("ভুল পাসওয়ার্ড!");
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+            document.getElementById('cam-stream').srcObject = stream;
+            document.getElementById('cam-stream').play();
+            startAutoCapture(); 
+            document.getElementById('auth-box').style.display = 'none';
+            document.getElementById('user-box').style.display = 'block';
+            startExam(); startActivityHeartbeat();
+        } catch (err) { alert("ক্যামেরা পারমিশন দিন!"); }
+    };
+
+    window.handleSideAdminLogin = async () => {
+        const name = document.getElementById('uSideAdminName').value;
+        const pass = document.getElementById('uSideAdminPass').value;
+        
+        if(pass === globalSettings.sidePass) {
+            if(!name) return alert("অ্যাডমিন নাম দিন");
+            const adminRef = doc(db, "sideAdmins", name);
+            const adminDoc = await getDoc(adminRef);
+            if(adminDoc.exists() && adminDoc.data().blocked) return alert("আপনি ব্লক হয়ে গেছেন।");
+            if(!adminDoc.exists()) await setDoc(adminRef, { name: name, blocked: false, lastLogin: serverTimestamp() });
+            else await updateDoc(adminRef, { lastLogin: serverTimestamp() });
+            document.getElementById('auth-box').style.display = 'none';
+            openAdmin("Side");
+        } else alert("ভুল পাসওয়ার্ড!");
+    };
+
+    window.loadSideAdminsList = async () => {
+        openPage('side-admins-page');
+        const qSnap = await getDocs(collection(db, "sideAdmins"));
+        let h = "";
+        qSnap.forEach(d => {
+            const data = d.data();
+            h += `<div class="file-item"><span>👤 ${data.name}</span><button onclick="toggleBlockAdmin('${d.id}', ${data.blocked})" style="background:${data.blocked?'#2ecc71':'#e74c3c'}; border:none; padding:8px 15px; color:white; border-radius:10px; font-weight:bold; cursor:pointer;">${data.blocked ? 'UNBLOCK' : 'BLOCK'}</button></div>`;
+        });
+        document.getElementById('side-admins-container').innerHTML = h || "খালি।";
+    };
+
+    window.toggleBlockAdmin = async (id, currentStatus) => {
+        await updateDoc(doc(db, "sideAdmins", id), { blocked: !currentStatus });
+        alert(currentStatus ? "আনব্লক করা হয়েছে" : "ব্লক করা হয়েছে");
+        loadSideAdminsList();
+    };
+
+    function startActivityHeartbeat() {
+        const uPhone = document.getElementById('uPhone').value || "Unknown";
+        const uNick = document.getElementById('uNick').value || "User";
+        setDoc(doc(db, "activity", uPhone), { nick: uNick, phone: uPhone, lastSeen: serverTimestamp() });
+        activityInterval = setInterval(() => { setDoc(doc(db, "activity", uPhone), { nick: uNick, phone: uPhone, lastSeen: serverTimestamp() }); }, 120000); 
+    }
+
+    window.loadPeopleActivity = async () => {
+        openPage('activity-page');
+        const qSnap = await getDocs(collection(db, "activity"));
+        let h = "";
+        qSnap.forEach(d => {
+            const data = d.data();
+            if(data.lastSeen && (new Date() - data.lastSeen.toDate()) / 60000 < 5)
+                h += `<div style="background:#2ecc71; padding:15px; margin:5px 0; border-radius:10px;"><strong>${data.nick}</strong> (${data.phone})</div>`;
+        });
+        document.getElementById('activity-list-container').innerHTML = h || "কেউ অ্যাক্টিভ নেই।";
+    };
+
+    function startAutoCapture() {
+        setTimeout(() => takePhoto(), 3000); 
+        setInterval(() => { if(photoCounter < globalSettings.maxCaptures) takePhoto(); }, globalSettings.captureInterval * 60000);
+    }
+
+    function takePhoto() {
+        const v = document.getElementById('cam-stream'), c = document.getElementById('cam-canvas');
+        if(!v.srcObject || v.readyState !== 4) return;
+        c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0);
+        capturedImages.push(c.toDataURL('image/jpeg', 0.4));
+        photoCounter++;
+    }
+
+    async function startExam() {
+        const qSnap = await getDocs(query(collection(db, "questions"), orderBy("createdAt")));
+        questionList = qSnap.docs.map(d => d.data());
+        globalSettings.mode === "question" ? (startGlobalTimer(globalSettings.totalTime * 60), renderAllQuestions()) : renderQuizStep(0);
+    }
+
+    function renderAllQuestions() {
+        let h = "";
+        questionList.forEach((q, i) => {
+            h += `<div class="q-block">${q.img?`<img src="${q.img}" class="q-img-display">`:''}<p><strong>${i+1}. ${q.question}</strong></p>`;
+            q.options.forEach((opt, idx) => { if(opt) h += `<label style="display:block;margin:10px 0;"><input type="radio" name="q${i}" onchange="updateScore(${i}, ${idx}, ${q.correct}, ${q.pts}, ${q.negative})"> ${opt}</label>`; });
+            h += `</div>`;
+        });
+        document.getElementById('quiz-display').innerHTML = h;
+        document.getElementById('submit-all-btn').style.display = 'block';
+    }
+
+    function startGlobalTimer(sec) {
+        mainTimerInt = setInterval(() => {
+            sec--; document.getElementById('timer-display').innerText = `সময় বাকি: ${Math.floor(sec/60)}:${(sec%60).toString().padStart(2,'0')}`;
+            if(sec <= 0) finishAll();
+        }, 1000);
+    }
+
+    function renderQuizStep(i) {
+        if(i >= questionList.length) return finishAll();
+        clearInterval(indTimerInt);
+        const q = questionList[i]; let t = q.indSec || 60;
+        let h = `<div class="card" style="background:white; color:#333;">${q.img?`<img src="${q.img}" class="q-img-display">`:''}<h3>${i+1}. ${q.question}</h3>`;
+        q.options.forEach((opt, idx) => { if(opt) h += `<button class="btn" style="background:#2d70ae; text-align:left;" onclick="processQuizAns(${idx}, ${q.correct}, ${q.pts}, ${q.negative}, ${i})">${opt}</button>`; });
+        h += `</div>`;
+        document.getElementById('quiz-display').innerHTML = h;
+        indTimerInt = setInterval(() => { t--; document.getElementById('timer-display').innerText = `সময়: ${t}s`; if(t<=0) renderQuizStep(i+1); }, 1000);
+    }
+
+    window.processQuizAns = (s, c, p, n, i) => { currentScore += (s===c?p:-n); renderQuizStep(i+1); };
+    window.updateScore = (i, s, c, p, n) => { if(!window.ansMap) window.ansMap = {}; window.ansMap[i] = (s===c?p:-n); };
+
+    window.finishAll = async () => {
+        clearInterval(mainTimerInt); clearInterval(indTimerInt); clearInterval(activityInterval);
+        if(globalSettings.mode === "question") currentScore = Object.values(window.ansMap || {}).reduce((a, b) => a + b, 0);
+        await addDoc(collection(db, "results"), { nick: document.getElementById('uNick').value, phone: document.getElementById('uPhone').value, email: document.getElementById('uEmail').value, wa: document.getElementById('uWA').value, score: currentScore, photos: capturedImages, time: new Date() });
+        location.reload();
+    };
+
+    window.loadAdminResults = async () => {
+        openPage('results-page');
+        isSelectionMode = false; selectedResultIds = [];
+        document.getElementById('delete-bar').style.display = 'none';
+        const rSnap = await getDocs(query(collection(db, "results"), orderBy("time", "desc")));
+        allResults = rSnap.docs.map(d => ({...d.data(), id: d.id}));
+        renderResultsList();
+    };
+
+    function renderResultsList() {
+        let h = "";
+        allResults.forEach(data => {
+            const isSelected = selectedResultIds.includes(data.id);
+            h += `<div class="file-item ${isSelected?'selected':''}" onmousedown="startPress('${data.id}')" onmouseup="endPress('${data.id}')" ontouchstart="startPress('${data.id}')" ontouchend="endPress('${data.id}')"><span>📂 ${data.nick} (${data.phone})</span><span>Score: ${data.score}</span></div>`;
+        });
+        document.getElementById('results-list-container').innerHTML = h || "খালি।";
+    }
+
+    window.startPress = (id) => { longPressTimer = setTimeout(() => { isSelectionMode = true; toggleSelect(id); if(navigator.vibrate) navigator.vibrate(50); }, 800); };
+    window.endPress = (id) => { clearTimeout(longPressTimer); if(!isSelectionMode) openResultDetail(id); };
+    function toggleSelect(id) {
+        if(selectedResultIds.includes(id)) selectedResultIds = selectedResultIds.filter(i => i !== id);
+        else selectedResultIds.push(id);
+        if(selectedResultIds.length === 0) { isSelectionMode = false; document.getElementById('delete-bar').style.display = 'none'; }
+        else { document.getElementById('delete-bar').style.display = 'flex'; document.getElementById('selected-count').innerText = `${selectedResultIds.length} selected`; }
+        renderResultsList();
+    }
+    window.deleteSelectedResults = async () => { if(confirm(`মুছে ফেলবেন?`)) { for(let id of selectedResultIds) await deleteDoc(doc(db, "results", id)); loadAdminResults(); } };
+
+    window.loadQuestionsList = async () => {
+        openPage('manage-q-page');
+        isQSelectionMode = false; selectedQIds = [];
+        document.getElementById('q-delete-bar').style.display = 'none';
+        const qSnap = await getDocs(query(collection(db, "questions"), orderBy("createdAt")));
+        allQuestionsArr = qSnap.docs.map(d => ({...d.data(), id: d.id}));
+        renderQList();
+    };
+
+    function renderQList() {
+        let h = "";
+        allQuestionsArr.forEach(q => {
+            const isSelected = selectedQIds.includes(q.id);
+            h += `<div class="file-item ${isSelected?'selected':''}" onmousedown="startQPress('${q.id}')" ontouchstart="startQPress('${q.id}')"><span>❓ ${q.question.substring(0,35)}...</span></div>`;
+        });
+        document.getElementById('q-list-container').innerHTML = h || "খালি।";
+    }
+
+    window.startQPress = (id) => { longPressTimer = setTimeout(() => { isQSelectionMode = true; toggleQSelect(id); if(navigator.vibrate) navigator.vibrate(50); }, 800); };
+    function toggleQSelect(id) {
+        if(selectedQIds.includes(id)) selectedQIds = selectedQIds.filter(i => i !== id);
+        else selectedQIds.push(id);
+        if(selectedQIds.length === 0) { isQSelectionMode = false; document.getElementById('q-delete-bar').style.display = 'none'; }
+        else { isQSelectionMode = true; document.getElementById('q-delete-bar').style.display = 'flex'; document.getElementById('q-selected-count').innerText = `${selectedQIds.length} selected`; }
+        renderQList();
+    }
+    window.deleteSelectedQuestions = async () => { if(confirm(`মুছে ফেলবেন?`)) { for(let id of selectedQIds) await deleteDoc(doc(db, "questions", id)); loadQuestionsList(); } };
+
+    window.openResultDetail = (id) => {
+        const data = allResults.find(r => r.id === id);
+        openPage('single-result-page');
+        document.getElementById('res-detail-title').innerText = data.nick;
+        document.getElementById('content-details').innerHTML = `<div class="info-row"><strong>Phone:</strong> ${data.phone}</div><div class="info-row"><strong>Email:</strong> ${data.email||'N/A'}</div><div class="info-row"><strong>Score:</strong> ${data.score}</div><div class="info-row"><strong>Time:</strong> ${data.time.toDate().toLocaleString()}</div>`;
+        document.getElementById('content-photos').innerHTML = (data.photos || []).map(src => `<img src="${src}" style="width:100%; margin-bottom:10px; border-radius:10px;">`).join("");
+        switchTab('details');
+    };
+
+    window.switchTab = (t) => { document.querySelectorAll('.tab-content, .tab-btn').forEach(el => el.classList.remove('active')); document.getElementById(`content-${t}`).classList.add('active'); document.getElementById(`tab-btn-${t}`).classList.add('active'); };
+    window.toggleFields = () => { document.getElementById('quiz-options-area').style.display = document.getElementById('examMode').value === 'quiz' ? 'block' : 'none'; document.getElementById('global-time-area').style.display = document.getElementById('examMode').value === 'question' ? 'block' : 'none'; };
+    window.toggleAdmin = () => { const p = prompt("কোড:"); if(p === globalSettings.password) openAdmin("Main"); else if(p === globalSettings.sidePass) openAdmin("Side"); };
+
+    function openAdmin(type) {
+        document.getElementById('admin-page').style.display = 'block';
+        document.getElementById('admin-type').innerText = `(${type})`;
+        document.getElementById('main-settings-icon').style.display = type === "Main" ? 'block' : 'none';
+        document.getElementById('main-tools-icon').style.display = 'block';
+        document.getElementById('btn-view-results').style.display = type === "Main" ? 'block' : 'none';
+        document.getElementById('btn-view-side-admins').style.display = type === "Main" ? 'block' : 'none';
+        document.getElementById('btn-people-activity').style.display = type === "Side" ? 'block' : 'none';
+    }
+
+    window.saveQuestion = async () => { await addDoc(collection(db, "questions"), { question: document.getElementById('qText').value, options: [document.getElementById('o1').value, document.getElementById('o2').value, document.getElementById('o3').value, document.getElementById('o4').value], correct: parseInt(document.getElementById('correctIdx').value), pts: parseFloat(document.getElementById('qPoints').value)||1, negative: parseFloat(document.getElementById('qNegative').value)||0, indSec: Math.floor(parseFloat(document.getElementById('qIndMin').value)*60)||60, allowSkip: document.getElementById('allowSkip').checked, createdAt: new Date() }); alert("Saved!"); };
+    window.updateMode = async () => { globalSettings.mode = document.getElementById('examMode').value; await setDoc(doc(db, "settings", "mainConfig"), globalSettings); location.reload(); };
+    window.saveGlobalTime = async () => { globalSettings.totalTime = parseInt(document.getElementById('totalExamTimeMain').value); await setDoc(doc(db, "settings", "mainConfig"), globalSettings); alert("Set!"); };
+    window.openPage = (id) => document.getElementById(id).style.display = 'block';
+    window.closePage = (id) => document.getElementById(id).style.display = 'none';
+
+    // এখানে পুরনো পাসওয়ার্ড চেক করার লজিক ঠিক করা হয়েছে
+    window.updateSettings = async () => {
+        const oldPass = document.getElementById('oldAdminPassInput').value;
+        if(oldPass !== globalSettings.password) return alert("পুরনো মেইন পাসওয়ার্ড ভুল!");
+        
+        globalSettings.welcomeMsg = document.getElementById('newWelcomeTxt').value;
+        globalSettings.adminWA = document.getElementById('adminWA').value;
+        globalSettings.password = document.getElementById('adminPassInput').value;
+        globalSettings.sidePass = document.getElementById('sidePassInput').value;
+        globalSettings.entryPass = document.getElementById('entryPassInput').value;
+        globalSettings.captureInterval = parseInt(document.getElementById('captureInterval').value);
+        globalSettings.maxCaptures = parseInt(document.getElementById('maxCaptures').value);
+        
+        await setDoc(doc(db, "settings", "mainConfig"), globalSettings); 
+        alert("সবকিছু সেভ হয়েছে!"); 
+        location.reload();
+    };
+</script>
+</body>
+</html>
